@@ -7,16 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from pydantic import BaseModel, Field
 
-
-from predict import predict_from_inputs
-
+from backend.scripts.predict import predict_from_inputs
 
 app = FastAPI(title="AgriSure MVP API", version="0.1.0")
 
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "https://agrisurev1.vercel.app/"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
