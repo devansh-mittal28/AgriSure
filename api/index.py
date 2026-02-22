@@ -1,0 +1,1 @@
+from backend.scripts.app import app
