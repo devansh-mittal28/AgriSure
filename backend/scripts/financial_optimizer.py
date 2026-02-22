@@ -183,7 +183,7 @@ def optimize_coverage(
     base_actuarial_rate: float = 0.08,
     variable_cost_per_acre: float = 0.0,
     fixed_cost_total: float = 0.0,
-    risk_aversion_lambda: float = 0.15,
+    risk_aversion_lambda: Optional[float] = None,
     return_plan_table: bool = False,
 ) -> Dict:
     """
@@ -199,6 +199,11 @@ def optimize_coverage(
     """
 
     p_severe = _clip(_safe_float(severe_loss_probability), 0.0, 1.0)
+
+    # Dynamic lambda: low-risk scenarios get a lighter penalty (favour ROI),
+    # high-risk scenarios get a heavier penalty (favour downside protection).
+    if risk_aversion_lambda is None:
+        risk_aversion_lambda = 0.10 + 0.40 * p_severe
 
     acreage = max(_safe_float(acreage), 0.0)
 

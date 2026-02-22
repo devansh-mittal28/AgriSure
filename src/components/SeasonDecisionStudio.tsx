@@ -70,6 +70,17 @@ function getRiskLabel(prob: number): { label: string; className: string } {
     return { label: "High", className: "text-rose-400" };
 }
 
+// All ZIPs currently supported by the backend demo map (Dane, Jefferson, Adams counties, WI)
+const SUPPORTED_ZIP_CODES = new Set([
+    // Dane County
+    "53703", "53704", "53705", "53706", "53711", "53713", "53715",
+    "53562", "53593", "53597", "53590", "53527", "53532", "53558", "53589", "53575",
+    // Jefferson County
+    "53538", "53549", "53038", "53551", "53594", "53190", "53094",
+    // Adams County
+    "53910", "53934", "53952", "54457",
+]);
+
 export default function SeasonDecisionStudio() {
     const [step, setStep] = useState<Step>("idle");
     const [analyzingProgress, setAnalyzingProgress] = useState(0);
@@ -88,12 +99,13 @@ export default function SeasonDecisionStudio() {
             return "Please enter a valid 5-digit ZIP code (numbers only).";
         }
         if (msg.includes("not mapped") || msg.includes("3-county demo map")) {
-            return "We're coming soon to that location. Please try another ZIP in our current service area.";
+            return "We\'re coming soon to that location. Please try another ZIP in our current service area.";
         }
         if (msg.includes("unsupported crop_type")) {
-            return "That crop isn't supported yet. Please choose Corn, Soybean, or Wheat.";
+            return "That crop isn\'t supported yet. Please choose Corn, Soybean, or Wheat.";
         }
-        return "We couldn't process this request right now. Please review your inputs and try again.";
+        // Show the raw backend message so nothing is silently swallowed
+        return message || "An unexpected error occurred. Please try again.";
     };
 
     const validateInputs = (): string | null => {
@@ -153,7 +165,7 @@ export default function SeasonDecisionStudio() {
             }),
         }).then(async (res) => {
             if (!res.ok) {
-                const err = await res.json().catch(() => ({ detail: "Unknown error" }));
+                const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
                 throw new Error(err.detail ?? `HTTP ${res.status}`);
             }
             return res.json() as Promise<PredictResponse>;
@@ -164,10 +176,14 @@ export default function SeasonDecisionStudio() {
             setApiData(data);
             setStep("reveal");
         } catch (e: unknown) {
-            const msg = e instanceof Error ? e.message : String(e);
             clearTimeout(progressTimer1);
             clearTimeout(progressTimer2);
             clearTimeout(progressTimer3);
+            let msg = e instanceof Error ? e.message : String(e);
+            // Network-level failure (backend not running / wrong port)
+            if (msg === "Failed to fetch" || msg.includes("NetworkError") || msg.includes("ECONNREFUSED")) {
+                msg = "Cannot reach the backend server. Make sure uvicorn is running on port 8000.";
+            }
             setApiError(getFriendlyApiError(msg));
             setStep("idle");
         }
@@ -280,20 +296,21 @@ function LaunchPanel({
 
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
-                                <Tractor className="w-3.5 h-3.5 text-indigo-500" /> Total Scale (Acres)
+                                <Tractor className="w-3.5 h-3.5 text-indigo-500" /> Acreage
                             </label>
                             <input
                                 type="number"
                                 placeholder="E.g. 1500"
                                 value={acreage}
                                 onChange={(e) => setAcreage(e.target.value)}
-                                className="w-full bg-transparent border-b border-white/10 px-0 py-3 text-3xl font-light text-white placeholder-white/20 focus:outline-none focus:border-indigo-500 transition-colors"
+                                style={{ MozAppearance: "textfield" } as React.CSSProperties}
+                                className="w-full bg-transparent border-b border-white/10 px-0 py-3 text-3xl font-light text-white placeholder-white/20 focus:outline-none focus:border-indigo-500 transition-colors [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             />
                         </div>
 
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
-                                <Sprout className="w-3.5 h-3.5 text-emerald-500" /> Biological Asset
+                                <Sprout className="w-3.5 h-3.5 text-emerald-500" /> Crop Type
                             </label>
                             <div className="flex gap-2">
                                 {["Corn", "Soybean", "Wheat"].map((c) => (
@@ -315,17 +332,24 @@ function LaunchPanel({
 
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
-                                <Calendar className="w-3.5 h-3.5 text-indigo-500" /> Target Horizon
+                                <Calendar className="w-3.5 h-3.5 text-indigo-500" /> Season
                             </label>
-                            <select
-                                value={season}
-                                onChange={(e) => setSeason(e.target.value)}
-                                className="w-full bg-transparent border-b border-white/10 px-0 py-3 text-2xl font-light text-white focus:outline-none focus:border-indigo-500 transition-colors appearance-none cursor-pointer"
-                            >
-                                <option className="bg-[#0a0a0a]">Spring 2026</option>
-                                <option className="bg-[#0a0a0a]">Fall 2026</option>
-                                <option className="bg-[#0a0a0a]">Spring 2027</option>
-                            </select>
+                            <div className="flex gap-2 flex-wrap">
+                                {["Spring 2026", "Fall 2026", "Spring 2027"].map((s) => (
+                                    <button
+                                        key={s}
+                                        onClick={() => setSeason(s)}
+                                        className={cn(
+                                            "py-3 px-5 text-sm font-medium rounded-2xl transition-all border whitespace-nowrap",
+                                            season === s
+                                                ? "bg-white text-black border-transparent shadow-[0_0_20px_rgba(255,255,255,0.3)]"
+                                                : "bg-white/5 text-slate-400 border-white/10 hover:bg-white/10"
+                                        )}
+                                    >
+                                        {s}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
@@ -528,7 +552,7 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                                 {riskLabel.label} Risk
                             </div>
                             <p className="text-slate-400 text-xs leading-relaxed max-w-[200px] mx-auto">
-                                Elevated downside anomaly detected relative to 10-year baseline.
+                                Based on a 10-year rolling prior to {meta.target_year}, derived from the {meta.reference_year_used ? `${meta.reference_year_used} ` : ""}historical record.
                             </p>
                         </div>
                     </div>
@@ -548,7 +572,7 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                             title="Mean Yield"
                             value={fmt(lc.mean_yield, 1)}
                             unit="bu/ac"
-                            sub="10-year prior average"
+                            sub={`10-yr rolling avg prior to ${meta.target_year}`}
                             icon={<Activity className="w-4 h-4 text-indigo-400" />}
                         />
                         <IntelligenceCard
