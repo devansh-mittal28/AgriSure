@@ -51,6 +51,13 @@ interface PredictResponse {
     meta: ApiMeta;
 }
 
+const SUPPORTED_ZIP_CODES = new Set([
+    "53703", "53704", "53705", "53706", "53711", "53713", "53715",
+    "53562", "53593", "53597", "53590", "53527", "53532", "53558", "53589", "53575",
+    "53538", "53549", "53038", "53551", "53594", "53190", "53094",
+    "53910", "53934", "53952", "54457",
+]);
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -91,7 +98,56 @@ export default function SeasonDecisionStudio() {
     const [acreage, setAcreage] = useState("");
     const [season, setSeason] = useState("Spring 2026");
 
+    const getFriendlyApiError = (message: string): string => {
+        const msg = message.toLowerCase();
+
+        if (msg.includes("not a valid 5-digit zip")) {
+            return "Please enter a valid 5-digit ZIP code (numbers only).";
+        }
+        if (msg.includes("not mapped") || msg.includes("3-county demo map")) {
+            return "We're coming soon to that location. Please try another ZIP in our current service area.";
+        }
+        if (msg.includes("unsupported crop_type")) {
+            return "That crop isn't supported yet. Please choose Corn, Soybean, or Wheat.";
+        }
+        return "We couldn't process this request right now. Please review your inputs and try again.";
+    };
+
+    const validateInputs = (): string | null => {
+        const cleanedZip = zip.trim();
+        if (!/^\d{5}$/.test(cleanedZip)) {
+            return "Please enter a valid 5-digit ZIP code (numbers only).";
+        }
+
+        if (!SUPPORTED_ZIP_CODES.has(cleanedZip)) {
+            return "We're coming soon to that location. Please try another ZIP in our current service area.";
+        }
+
+        const parsedAcreage = parseFloat(acreage);
+        if (!Number.isFinite(parsedAcreage) || parsedAcreage <= 0) {
+            return "Please enter a valid acreage greater than 0.";
+        }
+
+        if (parsedAcreage > 100000) {
+            return "That acreage seems unusually high. Please double-check and try again.";
+        }
+
+        if (!/20\d{2}/.test(season)) {
+            return "Please choose a valid target season.";
+        }
+
+        return null;
+    };
+
     const startAnalysis = async () => {
+        const validationError = validateInputs();
+        if (validationError) {
+            setApiError(validationError);
+            setApiData(null);
+            setStep("idle");
+            return;
+        }
+
         setApiError(null);
         setApiData(null);
         setStep("analyzing");
@@ -109,7 +165,7 @@ export default function SeasonDecisionStudio() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                zip_code: zip,
+                zip_code: zip.trim(),
                 crop_type: crop.toLowerCase(),
                 acreage: parseFloat(acreage) || 120,
                 target_season: season,
@@ -132,7 +188,7 @@ export default function SeasonDecisionStudio() {
             clearTimeout(progressTimer1);
             clearTimeout(progressTimer2);
             clearTimeout(progressTimer3);
-            setApiError(msg);
+            setApiError(getFriendlyApiError(msg));
             setStep("idle");
         }
     };
@@ -226,8 +282,8 @@ function LaunchPanel({
 
             {/* Error banner */}
             {apiError && (
-                <div className="w-full mb-6 px-5 py-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-mono">
-                    <span className="font-bold">[ERR]</span> {apiError}
+                <div className="w-full mb-6 px-5 py-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-sm">
+                    {apiError}
                 </div>
             )}
 
