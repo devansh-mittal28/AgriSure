@@ -195,7 +195,7 @@ export default function SeasonDecisionStudio() {
             let msg = e instanceof Error ? e.message : String(e);
             // Network-level failure (backend not running / wrong port)
             if (msg === "Failed to fetch" || msg.includes("NetworkError") || msg.includes("ECONNREFUSED")) {
-                msg = "Cannot reach the backend server. Make sure uvicorn is running on port 8000.";
+                msg = "Cannot reach the backend server. Check NEXT_PUBLIC_API_URL and make sure your Render backend is running.";
             }
             setApiError(getFriendlyApiError(msg));
             setStep("idle");
