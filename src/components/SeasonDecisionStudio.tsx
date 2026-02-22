@@ -154,7 +154,19 @@ export default function SeasonDecisionStudio() {
 
         const minDelay = new Promise<void>((r) => setTimeout(r, 5000));
 
-        const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+        const rawApiBase = process.env.NEXT_PUBLIC_API_URL;
+
+        if (!rawApiBase) {
+            throw new Error(
+                "NEXT_PUBLIC_API_URL is not set. Add it to .env.local (local) or Vercel Environment Variables and restart/redeploy."
+            );
+        }
+
+        const API_BASE = rawApiBase.replace(/\/+$/, ""); // remove trailing slash if present
+
+        // Optional debug (remove later)
+        console.log("AgriSure API base:", API_BASE);
+
         const fetchPromise = fetch(`${API_BASE}/predict`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
