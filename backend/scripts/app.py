@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from predict import predict_from_inputs
 
 app = FastAPI(title="AgriSure MVP API", version="0.1.0")
-
+## 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
