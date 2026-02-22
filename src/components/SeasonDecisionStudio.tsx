@@ -154,7 +154,8 @@ export default function SeasonDecisionStudio() {
 
         const minDelay = new Promise<void>((r) => setTimeout(r, 5000));
 
-        const fetchPromise = fetch("http://localhost:8000/predict", {
+        const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL;
+        const fetchPromise = fetch(`${API_BASE}/predict`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
