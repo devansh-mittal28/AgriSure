@@ -8,9 +8,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// ---------------------------------------------------------------------------
-// Types – mirrors the Python API response schema
-// ---------------------------------------------------------------------------
 type Step = "idle" | "analyzing" | "reveal";
 
 interface LocalContext {
@@ -51,16 +48,6 @@ interface PredictResponse {
     meta: ApiMeta;
 }
 
-const SUPPORTED_ZIP_CODES = new Set([
-    "53703", "53704", "53705", "53706", "53711", "53713", "53715",
-    "53562", "53593", "53597", "53590", "53527", "53532", "53558", "53589", "53575",
-    "53538", "53549", "53038", "53551", "53594", "53190", "53094",
-    "53910", "53934", "53952", "54457",
-]);
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 function fmt(n: number | null | undefined, decimals = 2): string {
     if (n == null) return "N/A";
     return Number(n).toLocaleString("en-US", { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
@@ -83,16 +70,12 @@ function getRiskLabel(prob: number): { label: string; className: string } {
     return { label: "High", className: "text-rose-400" };
 }
 
-// ---------------------------------------------------------------------------
-// Main Component
-// ---------------------------------------------------------------------------
 export default function SeasonDecisionStudio() {
     const [step, setStep] = useState<Step>("idle");
     const [analyzingProgress, setAnalyzingProgress] = useState(0);
     const [apiData, setApiData] = useState<PredictResponse | null>(null);
     const [apiError, setApiError] = useState<string | null>(null);
 
-    // Form state
     const [zip, setZip] = useState("");
     const [crop, setCrop] = useState("Corn");
     const [acreage, setAcreage] = useState("");
@@ -153,12 +136,10 @@ export default function SeasonDecisionStudio() {
         setStep("analyzing");
         setAnalyzingProgress(0);
 
-        // Animate progress steps while fetching in parallel
         const progressTimer1 = setTimeout(() => setAnalyzingProgress(1), 1000);
         const progressTimer2 = setTimeout(() => setAnalyzingProgress(2), 2500);
         const progressTimer3 = setTimeout(() => setAnalyzingProgress(3), 4000);
 
-        // Minimum cinematic delay + real fetch race
         const minDelay = new Promise<void>((r) => setTimeout(r, 5000));
 
         const fetchPromise = fetch("http://localhost:8000/predict", {
@@ -179,7 +160,6 @@ export default function SeasonDecisionStudio() {
         });
 
         try {
-            // Wait for BOTH the minimum animation AND the API — whichever finishes last
             const [data] = await Promise.all([fetchPromise, minDelay]);
             setApiData(data);
             setStep("reveal");
@@ -195,7 +175,6 @@ export default function SeasonDecisionStudio() {
 
     return (
         <div className="min-h-screen bg-black text-slate-100 font-sans selection:bg-emerald-500/30 overflow-x-hidden relative flex flex-col items-center">
-            {/* Atmospheric glows */}
             <div className="fixed top-[-20%] left-[-10%] w-[50vw] h-[50vw] bg-emerald-900/10 rounded-full blur-[150px] pointer-events-none" />
             <div className="fixed bottom-[-20%] right-[-10%] w-[40vw] h-[40vw] bg-indigo-900/10 rounded-full blur-[120px] pointer-events-none" />
 
@@ -226,9 +205,6 @@ export default function SeasonDecisionStudio() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// NavBar
-// ---------------------------------------------------------------------------
 function NavBar({ step, onReset }: { step: Step; onReset: () => void }) {
     return (
         <motion.nav
@@ -247,9 +223,6 @@ function NavBar({ step, onReset }: { step: Step; onReset: () => void }) {
     );
 }
 
-// ---------------------------------------------------------------------------
-// LaunchPanel
-// ---------------------------------------------------------------------------
 function LaunchPanel({
     onStart, apiError, zip, setZip, crop, setCrop, acreage, setAcreage, season, setSeason,
 }: {
@@ -280,7 +253,6 @@ function LaunchPanel({
                 </p>
             </div>
 
-            {/* Error banner */}
             {apiError && (
                 <div className="w-full mb-6 px-5 py-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-sm">
                     {apiError}
@@ -292,7 +264,6 @@ function LaunchPanel({
                     <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 blur-[100px] pointer-events-none rounded-full translate-x-1/2 -translate-y-1/2" />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 relative z-10">
-                        {/* ZIP */}
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
                                 <MapPin className="w-3.5 h-3.5 text-emerald-500" /> Ground Zero (ZIP)
@@ -307,7 +278,6 @@ function LaunchPanel({
                             <p className="text-xs text-slate-600">Supported: Dane, Jefferson, Adams counties (WI)</p>
                         </div>
 
-                        {/* Acreage */}
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
                                 <Tractor className="w-3.5 h-3.5 text-indigo-500" /> Total Scale (Acres)
@@ -321,7 +291,6 @@ function LaunchPanel({
                             />
                         </div>
 
-                        {/* Crop */}
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
                                 <Sprout className="w-3.5 h-3.5 text-emerald-500" /> Biological Asset
@@ -344,7 +313,6 @@ function LaunchPanel({
                             </div>
                         </div>
 
-                        {/* Season */}
                         <div className="space-y-3">
                             <label className="text-xs text-slate-500 uppercase tracking-widest font-semibold flex items-center gap-2">
                                 <Calendar className="w-3.5 h-3.5 text-indigo-500" /> Target Horizon
@@ -385,9 +353,6 @@ function LaunchPanel({
     );
 }
 
-// ---------------------------------------------------------------------------
-// AnalysisOverlay
-// ---------------------------------------------------------------------------
 function AnalysisOverlay({ progress }: { progress: number }) {
     const steps = [
         "CALIBRATING REGIONAL BASELINE...",
@@ -405,7 +370,6 @@ function AnalysisOverlay({ progress }: { progress: number }) {
         >
             <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.3),transparent_60%)]" />
 
-            {/* Scanning reticle */}
             <motion.div
                 initial={{ rotate: 0 }} animate={{ rotate: 360 }}
                 transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
@@ -449,23 +413,18 @@ function AnalysisOverlay({ progress }: { progress: number }) {
     );
 }
 
-// ---------------------------------------------------------------------------
-// DecisionReveal – fully wired to real API data
-// ---------------------------------------------------------------------------
 function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () => void }) {
     const { local_context: lc, risk_signal: rs, financial_optimization: fo, meta } = data;
 
     const severePct = rs.severe_loss_probability;
     const riskLabel = getRiskLabel(severePct);
 
-    // Outcome span percentages for visual bar (worst-case vs expected)
     const worstAbs = Math.abs(fo.worst_case_estimate);
     const roiAbs = Math.abs(fo.expected_roi);
     const total = worstAbs + roiAbs || 1;
     const worstPct = Math.round((worstAbs / total) * 100);
     const roiPct = 100 - worstPct;
 
-    // Risk histogram heights (scale to severe-loss probability)
     const p = severePct;
     const barHeights = [0.15, 0.25, p * 0.8, p * 1.2, 1.0, p * 0.9, p * 0.5].map((h) =>
         Math.min(Math.max(h, 0.08), 1.0)
@@ -479,25 +438,22 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
             transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-7xl w-full mx-auto pb-24 mt-4 flex flex-col gap-6"
         >
-            {/* County / meta context bar */}
             <motion.div
                 initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
                 className="flex flex-wrap gap-4 items-center text-xs font-mono text-slate-500"
             >
                 <span className="text-emerald-500">[{meta.county} County, WI]</span>
                 <span>ZIP {meta.zip_code}</span>
-                <span>//</span>
+                <span>•</span>
                 <span className="capitalize">{meta.crop_type}</span>
-                <span>//</span>
+                <span>•</span>
                 <span>{meta.target_season}</span>
-                <span>//</span>
+                <span>•</span>
                 <span>Ref Year {meta.reference_year_used ?? "N/A"}</span>
             </motion.div>
 
-            {/* ── Bento Grid ── */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 auto-rows-auto">
 
-                {/* HERO CARD – 8 cols */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="md:col-span-8 bg-[#0a0a0a] rounded-[2rem] border border-white/10 p-10 md:p-14 relative overflow-hidden group"
@@ -541,7 +497,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                     </div>
                 </motion.div>
 
-                {/* RISK TOWER – 4 cols */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="md:col-span-4 bg-gradient-to-b from-rose-950/20 to-[#0a0a0a] rounded-[2rem] border border-rose-500/20 p-8 flex flex-col relative overflow-hidden"
@@ -552,7 +507,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                     </div>
 
                     <div className="flex-1 flex flex-col justify-center items-center relative z-10">
-                        {/* Animated histogram bars */}
                         <div className="w-full h-48 flex items-end justify-center gap-2 mb-6 pointer-events-none">
                             {barHeights.map((h, i) => (
                                 <motion.div
@@ -580,7 +534,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                     </div>
                 </motion.div>
 
-                {/* REGIONAL INTELLIGENCE – full width */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="md:col-span-12 rounded-[2rem] border border-white/10 bg-[#0a0a0a] p-10 mt-2"
@@ -622,7 +575,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                     </div>
                 </motion.div>
 
-                {/* OUTCOME SPECTRUM – full width */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.75, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="md:col-span-12 rounded-[2rem] border border-white/10 bg-[#0a0a0a] p-10 mt-2 relative overflow-hidden"
@@ -635,7 +587,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                     </div>
 
                     <div className="relative w-full h-24 flex items-center justify-center">
-                        {/* Track */}
                         <div className="absolute w-full h-4 bg-white/5 rounded-full overflow-hidden flex shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
                             <motion.div
                                 initial={{ width: 0 }} animate={{ width: `${worstPct}%` }}
@@ -649,10 +600,8 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                             />
                         </div>
 
-                        {/* Center divider */}
                         <div className="absolute w-[2px] h-12 bg-white/30 z-10" style={{ left: `${worstPct}%` }} />
 
-                        {/* Labels */}
                         <motion.div
                             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2 }}
                             className="absolute left-0 -top-8 text-rose-400 font-mono text-sm tracking-widest"
@@ -666,7 +615,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
                             [{fmtCurrency(fo.expected_roi)}]
                         </motion.div>
 
-                        {/* Recommendation badge */}
                         <motion.div
                             initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 2.2, type: "spring" }}
@@ -680,7 +628,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
 
             </div>
 
-            {/* Reset */}
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }} className="flex justify-center mt-4">
                 <button onClick={onReset} className="text-slate-600 hover:text-white transition-colors text-sm underline underline-offset-4">
                     Run Another Scenario
@@ -690,9 +637,6 @@ function DecisionReveal({ data, onReset }: { data: PredictResponse; onReset: () 
     );
 }
 
-// ---------------------------------------------------------------------------
-// IntelligenceCard
-// ---------------------------------------------------------------------------
 function IntelligenceCard({ title, value, unit, sub, icon }: {
     title: string; value: string; unit: string; sub: string; icon: React.ReactNode;
 }) {
