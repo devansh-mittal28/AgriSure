@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 
-from agrisure_ml_starter import (
+from backend.scripts.agrisure_ml_starter import (
     DATA_PATH,
     NUM_FEATURES,
     CAT_FEATURES,
@@ -27,8 +27,7 @@ from agrisure_ml_starter import (
     predict_payload,
 )
 
-from financial_optimizer import build_module3_financial_optimization
-
+from backend.scripts.financial_optimizer import build_module3_financial_optimization
 
 BASE_DIR = Path(__file__).resolve().parent
 

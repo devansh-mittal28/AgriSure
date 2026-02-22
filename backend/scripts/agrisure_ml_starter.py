@@ -35,8 +35,7 @@ from sklearn.preprocessing import OneHotEncoder
 from xgboost import XGBRegressor
 
 
-from financial_optimizer import build_module3_financial_optimization
-
+from backend.scripts.financial_optimizer import build_module3_financial_optimization
 
 BASE_DIR = Path(__file__).resolve().parent
 
